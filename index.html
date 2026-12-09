@@ -408,7 +408,15 @@ function processarMetricas(files){
     var id = idCanal(v.canal); if (!id || (v.rede !== "youtube" && v.rede !== "instagram")) return;
     videos.push({canal:id, rede:v.rede, titulo:cut(v.titulo || v.postId || "(sem título)", 140), views:Number(v.views)||0, nota:typeof v.nota === "number" ? v.nota : null, url:v.url || "", pub:v.publicadoEm || null});
   });
-  return {serie:serie, videos:videos, atualizado:ult ? (ult.atualizado || null) : null, meta:(ult && Number(ult.meta)) || META_NOTA};
+  var ytLista = [];
+  if (ult && ult.canalYoutube && typeof ult.canalYoutube === "object") ["niko","fe"].forEach(function(id){
+    var o = ult.canalYoutube[id === "fe" ? "fe-comparada" : ""];
+    if (o && Array.isArray(o.lista)) o.lista.forEach(function(v){
+      if (!v || !v.id) return;
+      ytLista.push({canal:id, rede:"youtube", titulo:cut(v.titulo || "(sem título)", 140), views:Number(v.views)||0, nota:null, url:"https://www.youtube.com/shorts/"+encodeURIComponent(v.id), pub:v.publicado || null});
+    });
+  });
+  return {serie:serie, videos:videos, ytLista:ytLista, atualizado:ult ? (ult.atualizado || null) : null, meta:(ult && Number(ult.meta)) || META_NOTA};
 }
 
 async function carregarTudo(){
@@ -922,8 +930,15 @@ function pgMetricas(d, a, now){
     pg.appendChild(c2);
   }
 
+  var yl = (M.ytLista || []).filter(function(v){ return sel === "ambos" || v.canal === sel; }).sort(function(x,y){ return y.views - x.views; });
+  if (yl.length) {
+    pg.appendChild(el("h2",null,"Todos os vídeos do canal no YouTube ("+yl.length+")"));
+    var cy = el("div","card flush rk");
+    yl.forEach(function(v,i){ cy.appendChild(rowVideo(v,i,sel)); });
+    pg.appendChild(cy);
+  }
   var vs = M.videos.filter(function(v){ return sel === "ambos" || v.canal === sel; }).sort(function(x,y){ return y.views - x.views; });
-  pg.appendChild(el("h2",null,"Mais vistos"));
+  pg.appendChild(el("h2",null,"Mais vistos (postados pelo robô)"));
   var c3 = el("div","card flush rk");
   if (!vs.length) c3.appendChild(empty("play","Sem vídeos na última coleta."));
   vs.slice(0,5).forEach(function(v,i){ c3.appendChild(rowVideo(v,i,sel)); });
@@ -1121,7 +1136,7 @@ function demoMetricas(now){
     vids.push({postId:"x", canal:"te-indiquei", rede:"youtube", titulo:"ignorar", views:99999, nota:50}, {postId:"y", canal:"", rede:"facebook", titulo:"ignorar", views:88888, nota:50});
     var j = {atualizado:new Date(Date.parse(dia+"T09:05:00Z")).toISOString(), meta:80, canais:canais, videos:vids};
     if (i > 0) j.seguidores = seg; // dia mais antigo sem seguidores, como nos arquivos antigos
-    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14}, "fe-comparada": {views: 5400 + i*90, videos: 12}};
+    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14, lista:[{id:"demoA", titulo:"Esse carro era um Fusca disfarçado de esportivo?", views:3500},{id:"demoB", titulo:"o fusca nunca se chamou fusca", views:1300},{id:"demoC", titulo:"Dodge Dart: o maior motor de passeio", views:124}]}, "fe-comparada": {views: 5400 + i*90, videos: 12, lista:[{id:"demoD", titulo:"Quem foi Santo Antônio?", views:1100},{id:"demoE", titulo:"Advento", views:107}]}};
     files.push({dia:dia, json:j});
   }
   return processarMetricas(files);
