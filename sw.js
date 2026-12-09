@@ -1,5 +1,5 @@
 // Cache só do "app shell". Chamadas da API do GitHub (outra origem) nunca passam por aqui.
-const VERSAO = 'robo-v2';
+const VERSAO = 'robo-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

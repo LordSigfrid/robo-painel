@@ -378,7 +378,7 @@ function processarMetricas(files){
   var serie = [], ult = null;
   files.forEach(function(f){
     var j = f.json || {}, canais = {};
-    var tem = function(id){ return canais[id] || (canais[id] = {yt:0, ig:0, seg:null, nota:null, qtd:0, has:false}); };
+    var tem = function(id){ return canais[id] || (canais[id] = {yt:0, ig:0, seg:null, ytc:null, nota:null, qtd:0, has:false}); };
     (j.videos || []).forEach(function(v){
       var id = idCanal(v.canal); if (!id) return;
       var c = tem(id), n = Number(v.views) || 0; c.has = true;
@@ -393,6 +393,11 @@ function processarMetricas(files){
     if (sg && typeof sg === "object") ["niko","fe"].forEach(function(id){
       var o = sg[id === "fe" ? "fe-comparada" : ""];
       if (o && typeof o === "object" && (o.youtube != null || o.instagram != null)) tem(id).seg = {yt:Number(o.youtube)||0, ig:Number(o.instagram)||0};
+    });
+    var cy = j.canalYoutube;
+    if (cy && typeof cy === "object") ["niko","fe"].forEach(function(id){
+      var o = cy[id === "fe" ? "fe-comparada" : ""];
+      if (o && typeof o === "object" && o.views != null) tem(id).ytc = {views:Number(o.views)||0, videos:o.videos == null ? null : Number(o.videos)};
     });
     Object.keys(canais).forEach(function(k){ if (!canais[k].has) delete canais[k]; });
     serie.push({dia:f.dia, atualizado:j.atualizado || null, canais:canais});
@@ -492,11 +497,12 @@ function saude(d, a, now){
 function serieSel(M, sel){
   var chs = sel === "ambos" ? ["niko","fe"] : [sel];
   return M.serie.map(function(p){
-    var o = {dia:p.dia, yt:0, ig:0, seg:null, nota:null, has:false}, notas = [];
+    var o = {dia:p.dia, yt:0, ig:0, seg:null, ytc:null, ytcv:null, nota:null, has:false}, notas = [];
     chs.forEach(function(c){
       var x = p.canais[c]; if (!x) return;
       o.has = true; o.yt += x.yt; o.ig += x.ig;
       if (x.seg) o.seg = (o.seg || 0) + x.seg.yt + x.seg.ig;
+      if (x.ytc) { o.ytc = (o.ytc || 0) + x.ytc.views; if (x.ytc.videos != null) o.ytcv = (o.ytcv || 0) + x.ytc.videos; }
       if (x.nota != null) notas.push(x.nota);
     });
     if (notas.length) o.nota = notas.reduce(function(s,v){ return s+v; }, 0)/notas.length;
@@ -717,6 +723,7 @@ function kpiCanal(M, id){
   kg.appendChild(tile("views no total", nf(u.tot)));
   if (u.seg != null) kg.appendChild(tile("seguidores", nf(u.seg)));
   card.appendChild(kg);
+  if (u.ytc != null) card.appendChild(el("div","mut sm","Canal inteiro no YouTube: "+nf(u.ytc)+" views"+(u.ytcv != null ? " · "+nf(u.ytcv)+" vídeos" : "")+" (inclui vídeos antigos)"));
   var nt = el("div","nota"), tx = el("div","tx");
   nt.appendChild(ring(u.nota, M.meta, cor));
   var falta = u.nota == null ? null : M.meta - u.nota;
@@ -889,6 +896,7 @@ function pgMetricas(d, a, now){
   tl.push(tile("Views totais", nf(u.tot), b7 ? delta(u.tot, b7.o.tot, "pct", b7.dias) : el("div","dl eq","sem comparação")));
   tl.push(tile("YouTube", nf(u.yt), b7 ? delta(u.yt, b7.o.yt, "pct", b7.dias) : el("div","dl eq","sem comparação")));
   tl.push(tile("Instagram", nf(u.ig), b7 ? delta(u.ig, b7.o.ig, "pct", b7.dias) : el("div","dl eq","sem comparação")));
+  if (u.ytc != null) tl.push(tile("Canal no YouTube (tudo)", nf(u.ytc), b7 && b7.o.ytc != null ? delta(u.ytc, b7.o.ytc, "pct", b7.dias) : el("div","dl eq","inclui vídeos antigos")));
   if (u.seg != null) tl.push(tile("Seguidores", nf(u.seg), b7 ? delta(u.seg, b7.o.seg, "abs", b7.dias) : el("div","dl eq","sem comparação")));
   if (u.nota != null) tl.push(tile("Nota média", dec1(u.nota)+" / "+M.meta, b7 ? delta(u.nota, b7.o.nota, "pts", b7.dias) : el("div","dl eq","sem comparação")));
   tl.forEach(function(t){ kg.appendChild(t); });
@@ -1113,6 +1121,7 @@ function demoMetricas(now){
     vids.push({postId:"x", canal:"te-indiquei", rede:"youtube", titulo:"ignorar", views:99999, nota:50}, {postId:"y", canal:"", rede:"facebook", titulo:"ignorar", views:88888, nota:50});
     var j = {atualizado:new Date(Date.parse(dia+"T09:05:00Z")).toISOString(), meta:80, canais:canais, videos:vids};
     if (i > 0) j.seguidores = seg; // dia mais antigo sem seguidores, como nos arquivos antigos
+    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14}, "fe-comparada": {views: 5400 + i*90, videos: 12}};
     files.push({dia:dia, json:j});
   }
   return processarMetricas(files);
