@@ -19,7 +19,7 @@
   --bg:#0b0f1a;--card:#121a2b;--card2:#18233a;--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);
   --tx:#eef2fb;--mut:#98a4bb;--pri:#3b82f6;--onpri:#fff;
   --ok:#34d399;--okbg:rgba(52,211,153,.13);--warn:#fbbf24;--warnbg:rgba(251,191,36,.13);--err:#f87171;--errbg:rgba(248,113,113,.14);
-  --niko:#3b82f6;--fe:#8b5cf6;--ayla:#fb7185;--both:#2dd4bf;
+  --niko:#3b82f6;--fe:#8b5cf6;--both:#2dd4bf;
   --sh:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.28);--scrim:rgba(3,6,14,.62);
   --hh:calc(56px + env(safe-area-inset-top));--nh:calc(64px + env(safe-area-inset-bottom));
 }
@@ -27,7 +27,7 @@
   --bg:#f4f6fb;--card:#fff;--card2:#eef1f8;--bd:rgba(15,23,42,.08);--bd2:rgba(15,23,42,.16);
   --tx:#0f172a;--mut:#5a667b;--pri:#2563eb;
   --ok:#15803d;--okbg:rgba(22,163,74,.12);--warn:#b45309;--warnbg:rgba(217,119,6,.13);--err:#dc2626;--errbg:rgba(220,38,38,.1);
-  --niko:#2563eb;--fe:#7c3aed;--ayla:#e11d48;--both:#0d9488;
+  --niko:#2563eb;--fe:#7c3aed;--both:#0d9488;
   --sh:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.07);--scrim:rgba(15,23,42,.45);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -101,12 +101,12 @@ h2.d small{font-weight:500;color:var(--mut);font-size:12px}
 /* selos e canais */
 .ch{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px 3px 8px;border-radius:99px;background:var(--card2);white-space:nowrap}
 .ch i{width:8px;height:8px;border-radius:50%;background:currentColor}
-.ch.niko{color:var(--niko)}.ch.fe{color:var(--fe)}.ch.ayla{color:var(--ayla)}
+.ch.niko{color:var(--niko)}.ch.fe{color:var(--fe)}
 .ch span{color:var(--tx)}
 .bdg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .bdg.ok{background:var(--okbg);color:var(--ok)}.bdg.warn{background:var(--warnbg);color:var(--warn)}.bdg.err{background:var(--errbg);color:var(--err)}
 .bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
-.bar.niko{background:var(--niko)}.bar.fe{background:var(--fe)}.bar.ayla{background:var(--ayla)}
+.bar.niko{background:var(--niko)}.bar.fe{background:var(--fe)}
 
 /* saúde */
 .hl{position:relative;overflow:hidden;padding:20px}
@@ -212,7 +212,7 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.2.0";
+var VERSAO_APP = "2.3.0";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -319,10 +319,9 @@ function axisFmt(n){
 }
 function canal(marca){
   if (marca === "fe-comparada") return {id:"fe", nome:"Fé Comparada", curto:"Fé", cls:"fe"};
-  if (marca === "ayla") return {id:"ayla", nome:"Ayla Rocha", curto:"Ayla", cls:"ayla"};
   return {id:"niko", nome:"Niko na Pista", curto:"Niko", cls:"niko"};
 }
-function marcaDe(id){ return id === "fe" ? "fe-comparada" : id === "ayla" ? "ayla" : ""; }
+function marcaDe(id){ return id === "fe" ? "fe-comparada" : ""; }
 function chCanal(id){ return canal(marcaDe(id)); }
 function mkCh(marca, curto){
   var c = canal(marca), s = el("span","ch "+c.cls);
@@ -374,7 +373,7 @@ async function carregarMetricas(){
   }));
   return processarMetricas(files.filter(Boolean));
 }
-function idCanal(c){ return c === "fe-comparada" ? "fe" : c === "ayla" ? "ayla" : (c === "" || c == null ? "niko" : null); }
+function idCanal(c){ return c === "fe-comparada" ? "fe" : (c === "" || c == null ? "niko" : null); }
 function processarMetricas(files){
   files = files.slice().sort(function(a,b){ return a.dia < b.dia ? -1 : 1; });
   var serie = [], ult = null;
@@ -392,7 +391,7 @@ function processarMetricas(files){
       if (typeof c.notaMedia === "number") x.nota = c.notaMedia;
     });
     var sg = j.seguidores;
-    if (sg && typeof sg === "object") ["niko","fe","ayla"].forEach(function(id){
+    if (sg && typeof sg === "object") ["niko","fe"].forEach(function(id){
       var o = sg[marcaDe(id)];
       if (o && typeof o === "object" && (o.youtube != null || o.instagram != null)) tem(id).seg = {yt:Number(o.youtube)||0, ig:Number(o.instagram)||0};
     });
@@ -425,7 +424,7 @@ async function carregarTudo(){
   var out = { t: Date.now(), agenda: null, entrada: null, runs: null, ativas: null, metricas: null, erros: [], offline: false };
   var jobs = [
     gh("/repos/"+REPO+"/contents/dados/agenda.json", {accept:"application/vnd.github.raw"}, "Contents: read").then(function(r){ return r.json(); }),
-    Promise.all(["fe","niko","ayla"].map(function(p){
+    Promise.all(["fe","niko"].map(function(p){
       return gh("/repos/"+REPO+"/contents/entrada/"+p, null, "Contents: read").then(function(r){ return r.json(); })
         .then(function(l){ return {pasta:p, itens:l}; })
         .catch(function(e){ if (e.status === 404) return {pasta:p, itens:[]}; throw e; });
@@ -505,7 +504,7 @@ function saude(d, a, now){
 
 /* ---------- métricas derivadas ---------- */
 function serieSel(M, sel){
-  var chs = sel === "ambos" ? ["niko","fe","ayla"] : [sel];
+  var chs = sel === "ambos" ? ["niko","fe"] : [sel];
   return M.serie.map(function(p){
     var o = {dia:p.dia, yt:0, ig:0, seg:null, ytc:null, ytcv:null, nota:null, has:false}, notas = [];
     chs.forEach(function(c){
@@ -724,7 +723,7 @@ function kpiCanal(M, id){
   var c = chCanal(id), card = el("div","card kc"), hd = el("div","hd");
   add(hd, mkCh(marcaDe(id), false)); card.appendChild(hd);
   var s = M ? serieSel(M, id) : [];
-  if (!s.length) { card.appendChild(el("div","mut sm", id === "ayla" ? "Ainda sem dados da Ayla (só Instagram). Eles aparecem depois da primeira coleta diária." : "Ainda sem métricas coletadas para este canal. Elas aparecem depois da primeira coleta diária.")); return card; }
+  if (!s.length) { card.appendChild(el("div","mut sm", "Ainda sem métricas coletadas para este canal. Elas aparecem depois da primeira coleta diária.")); return card; }
   var u = s[s.length-1], g = s.length > 1 ? s[s.length-1].tot - s[s.length-2].tot : null;
   var cor = "var(--"+c.cls+")";
   var kg = el("div","kg"+(u.seg != null ? " c3" : ""));
@@ -782,7 +781,7 @@ function pgInicio(d, a, now){
   pg.appendChild(card);
 
   pg.appendChild(el("h2",null,"Canais"));
-  pg.appendChild(kpiCanal(d.metricas, "niko")); pg.appendChild(kpiCanal(d.metricas, "fe")); pg.appendChild(kpiCanal(d.metricas, "ayla"));
+  pg.appendChild(kpiCanal(d.metricas, "niko")); pg.appendChild(kpiCanal(d.metricas, "fe"));
   if (d.metricas && d.metricas.atualizado) pg.appendChild(el("div","mut sm","Métricas coletadas "+fmtBRT(d.metricas.atualizado)));
   return pg;
 }
@@ -863,7 +862,7 @@ function pgFila(d, a, now){
   return pg;
 }
 
-function corCanal(sel){ return sel === "niko" ? "var(--niko)" : sel === "fe" ? "var(--fe)" : sel === "ayla" ? "var(--ayla)" : "var(--both)"; }
+function corCanal(sel){ return sel === "niko" ? "var(--niko)" : sel === "fe" ? "var(--fe)" : "var(--both)"; }
 function legenda(itens){
   var l = el("div","legend");
   itens.forEach(function(it){
@@ -887,9 +886,9 @@ function rowVideo(v, i, sel){
 }
 function pgMetricas(d, a, now){
   var pg = el("div","page"), M = d.metricas;
-  var sel = lsGet(K_MC); if (["niko","fe","ayla","ambos"].indexOf(sel) < 0) sel = "ambos";
+  var sel = lsGet(K_MC); if (["niko","fe","ambos"].indexOf(sel) < 0) sel = "ambos";
   var sg = el("div","seg"); sg.setAttribute("role","tablist");
-  [["niko","Niko"],["fe","Fé"],["ayla","Ayla"],["ambos","Todos"]].forEach(function(o){
+  [["niko","Niko"],["fe","Fé"],["ambos","Ambos"]].forEach(function(o){
     var b = el("button", sel === o[0] ? "on" : "", o[1]); b.setAttribute("role","tab"); b.setAttribute("aria-selected", sel === o[0] ? "true" : "false");
     b.onclick = function(){ lsSet(K_MC, o[0]); render(); }; sg.appendChild(b);
   });
@@ -904,7 +903,7 @@ function pgMetricas(d, a, now){
   function tile(l, v, dl){ var t = el("div","kt"); add(t, el("div","l",l), el("div","v",v), dl); return t; }
   var tl = [];
   tl.push(tile("Views totais", nf(u.tot), b7 ? delta(u.tot, b7.o.tot, "pct", b7.dias) : el("div","dl eq","sem comparação")));
-  if (sel !== "ayla") tl.push(tile("YouTube", nf(u.yt), b7 ? delta(u.yt, b7.o.yt, "pct", b7.dias) : el("div","dl eq","sem comparação")));
+  tl.push(tile("YouTube", nf(u.yt), b7 ? delta(u.yt, b7.o.yt, "pct", b7.dias) : el("div","dl eq","sem comparação")));
   tl.push(tile("Instagram", nf(u.ig), b7 ? delta(u.ig, b7.o.ig, "pct", b7.dias) : el("div","dl eq","sem comparação")));
   if (u.ytc != null) tl.push(tile("Canal no YouTube (tudo)", nf(u.ytc), b7 && b7.o.ytc != null ? delta(u.ytc, b7.o.ytc, "pct", b7.dias) : el("div","dl eq","inclui vídeos antigos")));
   if (u.seg != null) tl.push(tile("Seguidores", nf(u.seg), b7 ? delta(u.seg, b7.o.seg, "abs", b7.dias) : el("div","dl eq","sem comparação")));
@@ -917,9 +916,8 @@ function pgMetricas(d, a, now){
   var c1 = el("div","card");
   if (s.length < 2) c1.appendChild(el("div","mut sm","Ainda há só um dia de dados. O gráfico aparece a partir do segundo dia."));
   else {
-    var soIg = sel === "ayla";
-    c1.appendChild(chartBox(220, function(box, w, h){ drawLine(box, w, h, {labels:s.map(function(o){ return o.dia; }), aria:"Gráfico de linha das views totais por dia", series:(soIg ? [] : [{nome:"YouTube", cor:cor, vals:s.map(function(o){ return o.yt; })}]).concat([{nome:"Instagram", cor:cor, dash:!soIg, vals:s.map(function(o){ return o.ig; })}])}); }));
-    c1.appendChild(legenda(soIg ? [{nome:"Instagram", cor:cor}] : [{nome:"YouTube", cor:cor},{nome:"Instagram", cor:cor, dash:true}]));
+    c1.appendChild(chartBox(220, function(box, w, h){ drawLine(box, w, h, {labels:s.map(function(o){ return o.dia; }), aria:"Gráfico de linha das views totais por dia", series:[{nome:"YouTube", cor:cor, vals:s.map(function(o){ return o.yt; })},{nome:"Instagram", cor:cor, dash:true, vals:s.map(function(o){ return o.ig; })}]}); }));
+    c1.appendChild(legenda([{nome:"YouTube", cor:cor},{nome:"Instagram", cor:cor, dash:true}]));
   }
   pg.appendChild(c1);
 
@@ -927,8 +925,8 @@ function pgMetricas(d, a, now){
     pg.appendChild(el("h2",null,"Ganho diário de views"));
     var gs = ganhos(s).slice(1), c2 = el("div","card");
     c2.appendChild(chartBox(190, function(box, w, h){ drawBars(box, w, h, {labels:s.slice(1).map(function(o){ return o.dia; }), cor:cor, aria:"Gráfico de barras do ganho diário de views", stacks:[
-      {nome:"YouTube", op:1, vals:gs.map(function(x){ return x.yt; })}, {nome:"Instagram", op:.5, vals:gs.map(function(x){ return x.ig; })}].filter(function(z){ return sel !== "ayla" || z.nome === "Instagram"; })}); }));
-    c2.appendChild(legenda([{nome:"YouTube", cor:cor, op:1, barra:true},{nome:"Instagram", cor:cor, op:.5, barra:true}].filter(function(z){ return sel !== "ayla" || z.nome === "Instagram"; })));
+      {nome:"YouTube", op:1, vals:gs.map(function(x){ return x.yt; })}, {nome:"Instagram", op:.5, vals:gs.map(function(x){ return x.ig; })}]}); }));
+    c2.appendChild(legenda([{nome:"YouTube", cor:cor, op:1, barra:true},{nome:"Instagram", cor:cor, op:.5, barra:true}]));
     pg.appendChild(c2);
   }
 
@@ -986,7 +984,7 @@ function pgRobo(d, a, now){
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v2")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v7")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
@@ -1112,9 +1110,7 @@ function demoMetricas(now){
     "":{ini:6000, fim:9300, ph:0.4, sy:[1240,1410], si:[860,975], nota:[71.2,78.4],
       t:["Fusca 1300: por que ninguém esquece","Kombi: a história da perua","Uno Mille: o carro que parecia eterno","Opala x Maverick: qual foi melhor?","Gol quadrado: o rei das ruas"], n:[88,81,74,63,51]},
     "fe-comparada":{ini:3000, fim:7600, ph:1.7, sy:[520,790], si:[340,520], nota:[79,84.6],
-      t:["Quem é Oxalá? O pai dos orixás","Jejum na Bíblia e em outras religiões","Natal: de onde vem a data?","O que cada religião diz sobre o perdão","Quem foi Moisés na tradição judaica"], n:[92,85,79,70,58]},
-    "ayla":{ini:800, fim:2300, ph:2.6, sy:[0,0], si:[410,640], nota:[68,74.5], soIg:true,
-      t:["Um dia na minha rotina de fim de ano","3 lugares para visitar em dezembro","Look do dia: simples e confortável"], n:[84,72,61]}
+      t:["Quem é Oxalá? O pai dos orixás","Jejum na Bíblia e em outras religiões","Natal: de onde vem a data?","O que cada religião diz sobre o perdão","Quem foi Moisés na tradição judaica"], n:[92,85,79,70,58]}
   };
   var sh = [.34,.26,.2,.12,.08];
   Object.keys(C).forEach(function(k){
@@ -1154,8 +1150,6 @@ function dadosDemo(){
       {id:"d1", marca:"", status:"agendado", quando:iso(-47*M), textos:{titulo:"Fusca 1300: por que ninguém esquece"}},
       {id:"d2", marca:"fe-comparada", status:"agendado", quando:iso(13*H+20*M), textos:{titulo:"Quem é Oxalá? O pai dos orixás"}},
       {id:"d3", marca:"fe-comparada", status:"agendado", quando:iso(27*H), textos:{titulo:"Jejum na Bíblia e em outras religiões"}},
-      {id:"d12", marca:"ayla", status:"agendado", quando:iso(20*H), textos:{titulo:"Um dia na minha rotina de fim de ano"}},
-      {id:"d13", marca:"ayla", status:"postado", quando:iso(-28*H), textos:{titulo:"3 lugares para visitar em dezembro"}, resultados:{instagram:ok("https://instagram.com/reel/demo5",-28*H+4*M,true)}},
       {id:"d4", marca:"", status:"agendado", quando:iso(51*H), textos:{titulo:"Opala x Maverick: qual foi melhor?"}},
       {id:"d5", marca:"fe-comparada", status:"erro", quando:iso(-20*H), textos:{titulo:"O que cada religião diz sobre o perdão"}, resultados:{youtube:{ok:false, erro:"quotaExceeded: The request cannot be completed because you have exceeded your quota."}}},
       {id:"d6", marca:"", status:"parcial", quando:iso(-30*H), textos:{titulo:"Uno Mille: o carro que parecia eterno"}, resultados:{youtube:ok("https://youtube.com/shorts/demo1",-30*H+2*M,true), instagram:{ok:false, erro:"Media upload has failed with error code 2207026"}}},
@@ -1165,7 +1159,7 @@ function dadosDemo(){
       {id:"d10", marca:"fe-comparada", status:"postado", quando:iso(-74*H), textos:{titulo:"Natal: de onde vem a data?"}, resultados:{youtube:ok("https://youtube.com/shorts/demo4",-74*H+1*M,true)}},
       {id:"d11", marca:"te-indiquei", status:"agendado", quando:iso(2*H), textos:{titulo:"(ignorado: canal encerrado)"}}
     ],
-    entrada:[{pasta:"ayla", nome:"look-do-dia.mp4"},{pasta:"fe", nome:"2026-12-10-sabado"},{pasta:"niko", nome:"gol-quadrado.mp4"}],
+    entrada:[{pasta:"fe", nome:"2026-12-10-sabado"},{pasta:"niko", nome:"gol-quadrado.mp4"}],
     runs:[
       {status:"completed", conclusion:"failure", event:"schedule", created_at:iso(-12*M), run_started_at:iso(-12*M), updated_at:iso(-11*M), html_url:"https://github.com/"},
       {status:"completed", conclusion:"success", event:"schedule", created_at:iso(-72*M), run_started_at:iso(-72*M), updated_at:iso(-70*M-20000), html_url:"https://github.com/"},
