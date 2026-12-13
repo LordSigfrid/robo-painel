@@ -19,7 +19,7 @@
   --bg:#0b0f1a;--card:#121a2b;--card2:#18233a;--bd:rgba(255,255,255,.08);--bd2:rgba(255,255,255,.14);
   --tx:#eef2fb;--mut:#98a4bb;--pri:#3b82f6;--onpri:#fff;
   --ok:#34d399;--okbg:rgba(52,211,153,.13);--warn:#fbbf24;--warnbg:rgba(251,191,36,.13);--err:#f87171;--errbg:rgba(248,113,113,.14);
-  --niko:#3b82f6;--fe:#8b5cf6;--both:#2dd4bf;
+  --niko:#3b82f6;--fe:#8b5cf6;--traj:#f59e0b;--both:#2dd4bf;
   --sh:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.28);--scrim:rgba(3,6,14,.62);
   --hh:calc(56px + env(safe-area-inset-top));--nh:calc(64px + env(safe-area-inset-bottom));
 }
@@ -27,7 +27,7 @@
   --bg:#f4f6fb;--card:#fff;--card2:#eef1f8;--bd:rgba(15,23,42,.08);--bd2:rgba(15,23,42,.16);
   --tx:#0f172a;--mut:#5a667b;--pri:#2563eb;
   --ok:#15803d;--okbg:rgba(22,163,74,.12);--warn:#b45309;--warnbg:rgba(217,119,6,.13);--err:#dc2626;--errbg:rgba(220,38,38,.1);
-  --niko:#2563eb;--fe:#7c3aed;--both:#0d9488;
+  --niko:#2563eb;--fe:#7c3aed;--traj:#d97706;--both:#0d9488;
   --sh:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.07);--scrim:rgba(15,23,42,.45);
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -101,12 +101,12 @@ h2.d small{font-weight:500;color:var(--mut);font-size:12px}
 /* selos e canais */
 .ch{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px 3px 8px;border-radius:99px;background:var(--card2);white-space:nowrap}
 .ch i{width:8px;height:8px;border-radius:50%;background:currentColor}
-.ch.niko{color:var(--niko)}.ch.fe{color:var(--fe)}
+.ch.niko{color:var(--niko)}.ch.fe{color:var(--fe)}.ch.traj{color:var(--traj)}
 .ch span{color:var(--tx)}
 .bdg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .bdg.ok{background:var(--okbg);color:var(--ok)}.bdg.warn{background:var(--warnbg);color:var(--warn)}.bdg.err{background:var(--errbg);color:var(--err)}
 .bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
-.bar.niko{background:var(--niko)}.bar.fe{background:var(--fe)}
+.bar.niko{background:var(--niko)}.bar.fe{background:var(--fe)}.bar.traj{background:var(--traj)}
 
 /* saúde */
 .hl{position:relative;overflow:hidden;padding:20px}
@@ -212,7 +212,7 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.3.0";
+var VERSAO_APP = "2.4.0";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -319,9 +319,10 @@ function axisFmt(n){
 }
 function canal(marca){
   if (marca === "fe-comparada") return {id:"fe", nome:"Fé Comparada", curto:"Fé", cls:"fe"};
+  if (marca === "te-indiquei") return {id:"traj", nome:"Trajetórias que Marcam", curto:"Trajetórias", cls:"traj"};
   return {id:"niko", nome:"Niko na Pista", curto:"Niko", cls:"niko"};
 }
-function marcaDe(id){ return id === "fe" ? "fe-comparada" : ""; }
+function marcaDe(id){ return id === "fe" ? "fe-comparada" : id === "traj" ? "te-indiquei" : ""; }
 function chCanal(id){ return canal(marcaDe(id)); }
 function mkCh(marca, curto){
   var c = canal(marca), s = el("span","ch "+c.cls);
@@ -373,30 +374,34 @@ async function carregarMetricas(){
   }));
   return processarMetricas(files.filter(Boolean));
 }
-function idCanal(c){ return c === "fe-comparada" ? "fe" : (c === "" || c == null ? "niko" : null); }
+/* Trajetórias reaproveita a marca "te-indiquei"; dados anteriores a esta data são do canal antigo e são ignorados */
+var CORTE_TRAJ = "2026-12-13";
+function idCanal(c){ return c === "fe-comparada" ? "fe" : c === "te-indiquei" ? "traj" : (c === "" || c == null ? "niko" : null); }
 function processarMetricas(files){
   files = files.slice().sort(function(a,b){ return a.dia < b.dia ? -1 : 1; });
   var serie = [], ult = null;
   files.forEach(function(f){
-    var j = f.json || {}, canais = {};
+    var j = f.json || {}, canais = {}, velho = f.dia < CORTE_TRAJ;
     var tem = function(id){ return canais[id] || (canais[id] = {yt:0, ig:0, seg:null, ytc:null, nota:null, qtd:0, has:false}); };
     (j.videos || []).forEach(function(v){
-      var id = idCanal(v.canal); if (!id) return;
+      var id = idCanal(v.canal); if (!id || (velho && id === "traj")) return;
       var c = tem(id), n = Number(v.views) || 0; c.has = true;
       if (v.rede === "youtube") { c.yt += n; c.qtd++; } else if (v.rede === "instagram") c.ig += n;
     });
     (j.canais || []).forEach(function(c){
-      var id = idCanal(c.id); if (!id) return;
+      var id = idCanal(c.id); if (!id || (velho && id === "traj")) return;
       var x = tem(id); x.has = true;
       if (typeof c.notaMedia === "number") x.nota = c.notaMedia;
     });
     var sg = j.seguidores;
-    if (sg && typeof sg === "object") ["niko","fe"].forEach(function(id){
+    if (sg && typeof sg === "object") ["niko","fe","traj"].forEach(function(id){
+      if (velho && id === "traj") return;
       var o = sg[marcaDe(id)];
       if (o && typeof o === "object" && (o.youtube != null || o.instagram != null)) tem(id).seg = {yt:Number(o.youtube)||0, ig:Number(o.instagram)||0};
     });
     var cy = j.canalYoutube;
-    if (cy && typeof cy === "object") ["niko","fe"].forEach(function(id){
+    if (cy && typeof cy === "object") ["niko","fe","traj"].forEach(function(id){
+      if (velho && id === "traj") return;
       var o = cy[marcaDe(id)];
       if (o && typeof o === "object" && o.views != null) tem(id).ytc = {views:Number(o.views)||0, videos:o.videos == null ? null : Number(o.videos)};
     });
@@ -404,13 +409,14 @@ function processarMetricas(files){
     serie.push({dia:f.dia, atualizado:j.atualizado || null, canais:canais});
     ult = j;
   });
-  var videos = [];
+  var videos = [], ultVelho = files.length ? files[files.length-1].dia < CORTE_TRAJ : false;
   if (ult) (ult.videos || []).forEach(function(v){
-    var id = idCanal(v.canal); if (!id || (v.rede !== "youtube" && v.rede !== "instagram")) return;
+    var id = idCanal(v.canal); if (!id || (ultVelho && id === "traj") || (v.rede !== "youtube" && v.rede !== "instagram")) return;
     videos.push({canal:id, rede:v.rede, titulo:cut(v.titulo || v.postId || "(sem título)", 140), views:Number(v.views)||0, nota:typeof v.nota === "number" ? v.nota : null, url:v.url || "", pub:v.publicadoEm || null});
   });
   var ytLista = [];
-  if (ult && ult.canalYoutube && typeof ult.canalYoutube === "object") ["niko","fe"].forEach(function(id){
+  if (ult && ult.canalYoutube && typeof ult.canalYoutube === "object") ["niko","fe","traj"].forEach(function(id){
+    if (ultVelho && id === "traj") return;
     var o = ult.canalYoutube[marcaDe(id)];
     if (o && Array.isArray(o.lista)) o.lista.forEach(function(v){
       if (!v || !v.id) return;
@@ -424,7 +430,7 @@ async function carregarTudo(){
   var out = { t: Date.now(), agenda: null, entrada: null, runs: null, ativas: null, metricas: null, erros: [], offline: false };
   var jobs = [
     gh("/repos/"+REPO+"/contents/dados/agenda.json", {accept:"application/vnd.github.raw"}, "Contents: read").then(function(r){ return r.json(); }),
-    Promise.all(["fe","niko"].map(function(p){
+    Promise.all(["fe","niko","trajetorias"].map(function(p){
       return gh("/repos/"+REPO+"/contents/entrada/"+p, null, "Contents: read").then(function(r){ return r.json(); })
         .then(function(l){ return {pasta:p, itens:l}; })
         .catch(function(e){ if (e.status === 404) return {pasta:p, itens:[]}; throw e; });
@@ -441,7 +447,7 @@ async function carregarTudo(){
       if (i === 0) out.agenda = Array.isArray(v) ? v : (v && v.posts) || [];
       if (i === 1) out.entrada = [].concat.apply([], v.map(function(x){
         return (Array.isArray(x.itens) ? x.itens : []).filter(function(it){ return it.name && it.name.indexOf(".") !== 0 && (it.type === "dir" || /\.mp4$/i.test(it.name)); })
-          .map(function(it){ return {pasta:x.pasta, nome:it.name}; });
+          .map(function(it){ return {pasta:x.pasta === "trajetorias" ? "traj" : x.pasta, nome:it.name}; });
       }));
       if (i === 2) out.runs = (v && v.workflow_runs) || [];
       if (i === 3) { var s = String(v && v.value).toLowerCase(); out.ativas = s === "true" ? true : (s === "false" ? false : null); }
@@ -474,7 +480,7 @@ function primeiroErro(p){
 }
 function titulo(p){ return (p.textos && p.textos.titulo) || p.projeto || p.id || "(sem título)"; }
 function analisar(d, now){
-  var posts = (d.agenda || []).filter(function(p){ return p && typeof p === "object" && p.marca !== "te-indiquei"; });
+  var posts = (d.agenda || []).filter(function(p){ return p && typeof p === "object" && !(p.marca === "te-indiquei" && String(p.quando || "") < CORTE_TRAJ); });
   var T = function(p){ return Date.parse(p.quando) || 0; };
   var agendados = posts.filter(function(p){ return p.status === "agendado"; }).sort(function(a,b){ return T(a)-T(b); });
   var atrasados = agendados.filter(function(p){ return T(p) < now - 20*60000; });
@@ -504,7 +510,7 @@ function saude(d, a, now){
 
 /* ---------- métricas derivadas ---------- */
 function serieSel(M, sel){
-  var chs = sel === "ambos" ? ["niko","fe"] : [sel];
+  var chs = sel === "ambos" ? ["niko","fe","traj"] : [sel];
   return M.serie.map(function(p){
     var o = {dia:p.dia, yt:0, ig:0, seg:null, ytc:null, ytcv:null, nota:null, has:false}, notas = [];
     chs.forEach(function(c){
@@ -781,7 +787,7 @@ function pgInicio(d, a, now){
   pg.appendChild(card);
 
   pg.appendChild(el("h2",null,"Canais"));
-  pg.appendChild(kpiCanal(d.metricas, "niko")); pg.appendChild(kpiCanal(d.metricas, "fe"));
+  pg.appendChild(kpiCanal(d.metricas, "niko")); pg.appendChild(kpiCanal(d.metricas, "fe")); pg.appendChild(kpiCanal(d.metricas, "traj"));
   if (d.metricas && d.metricas.atualizado) pg.appendChild(el("div","mut sm","Métricas coletadas "+fmtBRT(d.metricas.atualizado)));
   return pg;
 }
@@ -862,7 +868,7 @@ function pgFila(d, a, now){
   return pg;
 }
 
-function corCanal(sel){ return sel === "niko" ? "var(--niko)" : sel === "fe" ? "var(--fe)" : "var(--both)"; }
+function corCanal(sel){ return sel === "niko" ? "var(--niko)" : sel === "fe" ? "var(--fe)" : sel === "traj" ? "var(--traj)" : "var(--both)"; }
 function legenda(itens){
   var l = el("div","legend");
   itens.forEach(function(it){
@@ -886,9 +892,9 @@ function rowVideo(v, i, sel){
 }
 function pgMetricas(d, a, now){
   var pg = el("div","page"), M = d.metricas;
-  var sel = lsGet(K_MC); if (["niko","fe","ambos"].indexOf(sel) < 0) sel = "ambos";
+  var sel = lsGet(K_MC); if (["niko","fe","traj","ambos"].indexOf(sel) < 0) sel = "ambos";
   var sg = el("div","seg"); sg.setAttribute("role","tablist");
-  [["niko","Niko"],["fe","Fé"],["ambos","Ambos"]].forEach(function(o){
+  [["niko","Niko"],["fe","Fé"],["traj","Trajetórias"],["ambos","Todos"]].forEach(function(o){
     var b = el("button", sel === o[0] ? "on" : "", o[1]); b.setAttribute("role","tab"); b.setAttribute("aria-selected", sel === o[0] ? "true" : "false");
     b.onclick = function(){ lsSet(K_MC, o[0]); render(); }; sg.appendChild(b);
   });
@@ -984,7 +990,7 @@ function pgRobo(d, a, now){
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v7")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v8")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
@@ -1110,7 +1116,9 @@ function demoMetricas(now){
     "":{ini:6000, fim:9300, ph:0.4, sy:[1240,1410], si:[860,975], nota:[71.2,78.4],
       t:["Fusca 1300: por que ninguém esquece","Kombi: a história da perua","Uno Mille: o carro que parecia eterno","Opala x Maverick: qual foi melhor?","Gol quadrado: o rei das ruas"], n:[88,81,74,63,51]},
     "fe-comparada":{ini:3000, fim:7600, ph:1.7, sy:[520,790], si:[340,520], nota:[79,84.6],
-      t:["Quem é Oxalá? O pai dos orixás","Jejum na Bíblia e em outras religiões","Natal: de onde vem a data?","O que cada religião diz sobre o perdão","Quem foi Moisés na tradição judaica"], n:[92,85,79,70,58]}
+      t:["Quem é Oxalá? O pai dos orixás","Jejum na Bíblia e em outras religiões","Natal: de onde vem a data?","O que cada religião diz sobre o perdão","Quem foi Moisés na tradição judaica"], n:[92,85,79,70,58]},
+    "te-indiquei":{ini:800, fim:2100, ph:2.6, sy:[40,95], si:[60,140], nota:[68,76],
+      t:["Rota 66: a estrada que virou lenda","Ayrton Senna: a volta mais famosa","O caminho de Santiago em 30 dias","Maratona de Boston: a história","Expedição Kon-Tiki"], n:[84,77,70,61,52]}
   };
   var sh = [.34,.26,.2,.12,.08];
   Object.keys(C).forEach(function(k){
@@ -1132,14 +1140,14 @@ function demoMetricas(now){
       canais.push({id:k, notaMedia:+(c.nota[0] + (c.nota[1]-c.nota[0])*f).toFixed(1), quantidadeYoutube:5});
       seg[k] = {youtube:c.soIg ? null : Math.round(c.sy[0] + (c.sy[1]-c.sy[0])*f), instagram:Math.round(c.si[0] + (c.si[1]-c.si[0])*f)};
     });
-    canais.push({id:"te-indiquei", notaMedia:70, quantidadeYoutube:3});
-    vids.push({postId:"x", canal:"te-indiquei", rede:"youtube", titulo:"ignorar", views:99999, nota:50}, {postId:"y", canal:"", rede:"facebook", titulo:"ignorar", views:88888, nota:50});
+    vids.push({postId:"y", canal:"", rede:"facebook", titulo:"ignorar", views:88888, nota:50});
     var j = {atualizado:new Date(Date.parse(dia+"T09:05:00Z")).toISOString(), meta:80, canais:canais, videos:vids};
     if (i > 0) j.seguidores = seg; // dia mais antigo sem seguidores, como nos arquivos antigos
-    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14, lista:[{id:"demoA", titulo:"Esse carro era um Fusca disfarçado de esportivo?", views:3500},{id:"demoB", titulo:"o fusca nunca se chamou fusca", views:1300},{id:"demoC", titulo:"Dodge Dart: o maior motor de passeio", views:124}]}, "fe-comparada": {views: 5400 + i*90, videos: 12, lista:[{id:"demoD", titulo:"Quem foi Santo Antônio?", views:1100},{id:"demoE", titulo:"Advento", views:107}]}};
+    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14, lista:[{id:"demoA", titulo:"Esse carro era um Fusca disfarçado de esportivo?", views:3500},{id:"demoB", titulo:"o fusca nunca se chamou fusca", views:1300},{id:"demoC", titulo:"Dodge Dart: o maior motor de passeio", views:124}]}, "fe-comparada": {views: 5400 + i*90, videos: 12, lista:[{id:"demoD", titulo:"Quem foi Santo Antônio?", views:1100},{id:"demoE", titulo:"Advento", views:107}]}, "te-indiquei": {views: 900 + i*40, videos: 5, lista:[{id:"demoF", titulo:"Rota 66: a estrada que virou lenda", views:640},{id:"demoG", titulo:"Expedição Kon-Tiki", views:90}]}};
     files.push({dia:dia, json:j});
   }
-  return processarMetricas(files);
+  var corte0 = CORTE_TRAJ; CORTE_TRAJ = "0000-00-00";
+  try { return processarMetricas(files); } finally { CORTE_TRAJ = corte0; }
 }
 function dadosDemo(){
   var now = Date.now(), M = 60000, H = 3600000;
