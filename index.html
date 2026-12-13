@@ -212,7 +212,7 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.4.0";
+var VERSAO_APP = "2.4.1";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -397,13 +397,13 @@ function processarMetricas(files){
     if (sg && typeof sg === "object") ["niko","fe","traj"].forEach(function(id){
       if (velho && id === "traj") return;
       var o = sg[marcaDe(id)];
-      if (o && typeof o === "object" && (o.youtube != null || o.instagram != null)) tem(id).seg = {yt:Number(o.youtube)||0, ig:Number(o.instagram)||0};
+      if (o && typeof o === "object" && (o.youtube != null || o.instagram != null)) { tem(id).has = true; tem(id).seg = {yt:Number(o.youtube)||0, ig:Number(o.instagram)||0}; }
     });
     var cy = j.canalYoutube;
     if (cy && typeof cy === "object") ["niko","fe","traj"].forEach(function(id){
       if (velho && id === "traj") return;
       var o = cy[marcaDe(id)];
-      if (o && typeof o === "object" && o.views != null) tem(id).ytc = {views:Number(o.views)||0, videos:o.videos == null ? null : Number(o.videos)};
+      if (o && typeof o === "object" && o.views != null) { tem(id).has = true; tem(id).ytc = {views:Number(o.views)||0, videos:o.videos == null ? null : Number(o.videos)}; }
     });
     Object.keys(canais).forEach(function(k){ if (!canais[k].has) delete canais[k]; });
     serie.push({dia:f.dia, atualizado:j.atualizado || null, canais:canais});
@@ -990,7 +990,7 @@ function pgRobo(d, a, now){
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v8")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v9")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
