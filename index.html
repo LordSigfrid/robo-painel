@@ -212,7 +212,7 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.1.0";
+var VERSAO_APP = "2.2.0";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -737,7 +737,7 @@ function kpiCanal(M, id){
   var nt = el("div","nota"), tx = el("div","tx");
   nt.appendChild(ring(u.nota, M.meta, cor));
   var falta = u.nota == null ? null : M.meta - u.nota;
-  add(tx, el("b",null,"Nota média"), el("span","mut sm", u.nota == null ? "Sem nota ainda." : (falta <= 0 ? "Meta de "+M.meta+" atingida." : "Faltam "+dec1(falta)+" pontos para a meta de "+M.meta+".")));
+  add(tx, el("b",null,"Nota média"), el("span","mut sm", u.nota == null ? "Sem nota ainda." : (falta <= 0 ? "Meta de "+M.meta+" atingida." : "Faltam "+dec1(falta)+" pontos para a meta de "+M.meta+".")), el("span","mut sm"," Cada vídeo do YouTube é medido contra metas fixas: 1.000 views (50%), 5% de curtidas e comentários (30%) e 80% assistido (20%)."));
   nt.appendChild(tx); card.appendChild(nt);
   return card;
 }
