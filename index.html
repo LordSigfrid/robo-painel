@@ -212,7 +212,7 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.4.1";
+var VERSAO_APP = "2.4.2";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -319,10 +319,10 @@ function axisFmt(n){
 }
 function canal(marca){
   if (marca === "fe-comparada") return {id:"fe", nome:"Fé Comparada", curto:"Fé", cls:"fe"};
-  if (marca === "te-indiquei") return {id:"traj", nome:"Trajetórias que Marcam", curto:"Trajetórias", cls:"traj"};
+  if (marca === "trajetorias") return {id:"traj", nome:"Trajetórias que Marcam", curto:"Trajetórias", cls:"traj"};
   return {id:"niko", nome:"Niko na Pista", curto:"Niko", cls:"niko"};
 }
-function marcaDe(id){ return id === "fe" ? "fe-comparada" : id === "traj" ? "te-indiquei" : ""; }
+function marcaDe(id){ return id === "fe" ? "fe-comparada" : id === "traj" ? "trajetorias" : ""; }
 function chCanal(id){ return canal(marcaDe(id)); }
 function mkCh(marca, curto){
   var c = canal(marca), s = el("span","ch "+c.cls);
@@ -374,9 +374,9 @@ async function carregarMetricas(){
   }));
   return processarMetricas(files.filter(Boolean));
 }
-/* Trajetórias reaproveita a marca "te-indiquei"; dados anteriores a esta data são do canal antigo e são ignorados */
+/* Trajetórias que Marcam (marca "trajetorias"): só conta dados a partir desta data */
 var CORTE_TRAJ = "2026-12-13";
-function idCanal(c){ return c === "fe-comparada" ? "fe" : c === "te-indiquei" ? "traj" : (c === "" || c == null ? "niko" : null); }
+function idCanal(c){ return c === "fe-comparada" ? "fe" : c === "trajetorias" ? "traj" : (c === "" || c == null ? "niko" : null); }
 function processarMetricas(files){
   files = files.slice().sort(function(a,b){ return a.dia < b.dia ? -1 : 1; });
   var serie = [], ult = null;
@@ -480,7 +480,7 @@ function primeiroErro(p){
 }
 function titulo(p){ return (p.textos && p.textos.titulo) || p.projeto || p.id || "(sem título)"; }
 function analisar(d, now){
-  var posts = (d.agenda || []).filter(function(p){ return p && typeof p === "object" && !(p.marca === "te-indiquei" && String(p.quando || "") < CORTE_TRAJ); });
+  var posts = (d.agenda || []).filter(function(p){ return p && typeof p === "object" && !(p.marca === "trajetorias" && String(p.quando || "") < CORTE_TRAJ); });
   var T = function(p){ return Date.parse(p.quando) || 0; };
   var agendados = posts.filter(function(p){ return p.status === "agendado"; }).sort(function(a,b){ return T(a)-T(b); });
   var atrasados = agendados.filter(function(p){ return T(p) < now - 20*60000; });
@@ -990,7 +990,7 @@ function pgRobo(d, a, now){
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v9")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v10")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
@@ -1117,7 +1117,7 @@ function demoMetricas(now){
       t:["Fusca 1300: por que ninguém esquece","Kombi: a história da perua","Uno Mille: o carro que parecia eterno","Opala x Maverick: qual foi melhor?","Gol quadrado: o rei das ruas"], n:[88,81,74,63,51]},
     "fe-comparada":{ini:3000, fim:7600, ph:1.7, sy:[520,790], si:[340,520], nota:[79,84.6],
       t:["Quem é Oxalá? O pai dos orixás","Jejum na Bíblia e em outras religiões","Natal: de onde vem a data?","O que cada religião diz sobre o perdão","Quem foi Moisés na tradição judaica"], n:[92,85,79,70,58]},
-    "te-indiquei":{ini:800, fim:2100, ph:2.6, sy:[40,95], si:[60,140], nota:[68,76],
+    "trajetorias":{ini:800, fim:2100, ph:2.6, sy:[40,95], si:[60,140], nota:[68,76],
       t:["Rota 66: a estrada que virou lenda","Ayrton Senna: a volta mais famosa","O caminho de Santiago em 30 dias","Maratona de Boston: a história","Expedição Kon-Tiki"], n:[84,77,70,61,52]}
   };
   var sh = [.34,.26,.2,.12,.08];
@@ -1143,7 +1143,7 @@ function demoMetricas(now){
     vids.push({postId:"y", canal:"", rede:"facebook", titulo:"ignorar", views:88888, nota:50});
     var j = {atualizado:new Date(Date.parse(dia+"T09:05:00Z")).toISOString(), meta:80, canais:canais, videos:vids};
     if (i > 0) j.seguidores = seg; // dia mais antigo sem seguidores, como nos arquivos antigos
-    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14, lista:[{id:"demoA", titulo:"Esse carro era um Fusca disfarçado de esportivo?", views:3500},{id:"demoB", titulo:"o fusca nunca se chamou fusca", views:1300},{id:"demoC", titulo:"Dodge Dart: o maior motor de passeio", views:124}]}, "fe-comparada": {views: 5400 + i*90, videos: 12, lista:[{id:"demoD", titulo:"Quem foi Santo Antônio?", views:1100},{id:"demoE", titulo:"Advento", views:107}]}, "te-indiquei": {views: 900 + i*40, videos: 5, lista:[{id:"demoF", titulo:"Rota 66: a estrada que virou lenda", views:640},{id:"demoG", titulo:"Expedição Kon-Tiki", views:90}]}};
+    if (i >= N-3) j.canalYoutube = {"": {views: 10900 + i*120, videos: 14, lista:[{id:"demoA", titulo:"Esse carro era um Fusca disfarçado de esportivo?", views:3500},{id:"demoB", titulo:"o fusca nunca se chamou fusca", views:1300},{id:"demoC", titulo:"Dodge Dart: o maior motor de passeio", views:124}]}, "fe-comparada": {views: 5400 + i*90, videos: 12, lista:[{id:"demoD", titulo:"Quem foi Santo Antônio?", views:1100},{id:"demoE", titulo:"Advento", views:107}]}, "trajetorias": {views: 900 + i*40, videos: 5, lista:[{id:"demoF", titulo:"Rota 66: a estrada que virou lenda", views:640},{id:"demoG", titulo:"Expedição Kon-Tiki", views:90}]}};
     files.push({dia:dia, json:j});
   }
   var corte0 = CORTE_TRAJ; CORTE_TRAJ = "0000-00-00";
@@ -1165,7 +1165,7 @@ function dadosDemo(){
       {id:"d8", marca:"", status:"postado", quando:iso(-26*H), textos:{titulo:"Kombi: a história da perua"}, resultados:{youtube:ok("https://youtube.com/shorts/demo2",-26*H+3*M,true), instagram:ok("https://instagram.com/reel/demo2",-26*H+5*M,true)}},
       {id:"d9", marca:"", status:"postado", quando:iso(-50*H), textos:{titulo:"Fusca: por que virou o carro do povo"}, resultados:{youtube:ok("https://youtube.com/shorts/demo3",-50*H+40*M,false), instagram:ok("https://instagram.com/reel/demo3",-50*H+41*M,false)}},
       {id:"d10", marca:"fe-comparada", status:"postado", quando:iso(-74*H), textos:{titulo:"Natal: de onde vem a data?"}, resultados:{youtube:ok("https://youtube.com/shorts/demo4",-74*H+1*M,true)}},
-      {id:"d11", marca:"te-indiquei", status:"agendado", quando:iso(2*H), textos:{titulo:"(ignorado: canal encerrado)"}}
+      {id:"d11", marca:"canal-velho", status:"agendado", quando:iso(2*H), textos:{titulo:"(ignorado: canal encerrado)"}}
     ],
     entrada:[{pasta:"fe", nome:"2026-12-10-sabado"},{pasta:"niko", nome:"gol-quadrado.mp4"}],
     runs:[
