@@ -222,8 +222,8 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.5.0";
-/* Chave pública VAPID das notificações (a privada fica só no robô). Troque BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y pela chave pública gerada. */
+var VERSAO_APP = "2.5.1";
+/* Chave pública VAPID das notificações (a privada fica só no robô). Troque COLOCAR_CHAVE_PUBLICA pela chave pública gerada. */
 var VAPID_PUBLICA = "BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
@@ -1018,7 +1018,7 @@ async function ativarNotificacoes(){
   if (NOTIF.ocupado) return;
   NOTIF.erro = "";
   if (!pushSuportado()) { NOTIF.erro = "Este navegador não aceita notificações. No iPhone: adicione o app à Tela de Início (iOS 16.4 ou mais novo) e abra por lá."; render(); return; }
-  if (!VAPID_PUBLICA || VAPID_PUBLICA === "BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y") { NOTIF.erro = "A chave pública das notificações ainda não foi colocada no app (VAPID_PUBLICA)."; render(); return; }
+  if (!VAPID_PUBLICA || VAPID_PUBLICA === "COLOCAR_CHAVE_PUBLICA") { NOTIF.erro = "A chave pública das notificações ainda não foi colocada no app (VAPID_PUBLICA)."; render(); return; }
   NOTIF.ocupado = true; render();
   try {
     var perm = await Notification.requestPermission();
@@ -1086,7 +1086,7 @@ function pgRobo(d, a, now){
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v11")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v12")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
