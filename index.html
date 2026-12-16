@@ -105,6 +105,16 @@ h2.d small{font-weight:500;color:var(--mut);font-size:12px}
 .ch span{color:var(--tx)}
 .bdg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .bdg.ok{background:var(--okbg);color:var(--ok)}.bdg.warn{background:var(--warnbg);color:var(--warn)}.bdg.err{background:var(--errbg);color:var(--err)}
+/* avisos e notificações */
+.av{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--bd)}
+.av:last-child{border-bottom:0}
+.av .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--card2);color:var(--mut)}
+.av.erro .ico{background:var(--errbg);color:var(--err)}.av.aviso .ico{background:var(--warnbg);color:var(--warn)}.av.ok .ico{background:var(--okbg);color:var(--ok)}
+.av .tx{flex:1;min-width:0}
+.av .tt2{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.av .bd2{font-size:13px;color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.av .mm2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--mut)}
+.cod{width:100%;min-height:96px;margin-top:10px;padding:10px;border-radius:12px;border:1px solid var(--bd2);background:var(--card2);color:var(--tx);font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .bar{width:4px;align-self:stretch;border-radius:4px;flex:none}
 .bar.niko{background:var(--niko)}.bar.fe{background:var(--fe)}.bar.traj{background:var(--traj)}
 
@@ -212,7 +222,9 @@ input.in:focus{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,va
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
 "use strict";
-var VERSAO_APP = "2.4.2";
+var VERSAO_APP = "2.5.0";
+/* Chave pública VAPID das notificações (a privada fica só no robô). Troque BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y pela chave pública gerada. */
+var VAPID_PUBLICA = "BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y";
 var REPO = "LordSigfrid/niko-robo";
 var API = "https://api.github.com";
 var K_TOKEN = "nr_token", K_CACHE = "nr_cache", K_MC = "nr_canal_metricas";
@@ -242,6 +254,7 @@ var ICONS = {
   fila:'<rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M8.5 14.5h3"/>',
   metricas:'<path d="M3.5 17.5 9 12l3.5 3L20 7"/><path d="M15 7h5v5"/>',
   robo:'<rect x="5" y="8.5" width="14" height="10.5" rx="3.5"/><path d="M12 8.5V5.5"/><circle cx="12" cy="4.2" r="1.2"/><path d="M3 12.5v3M21 12.5v3"/><path d="M9.5 13.2v1.4M14.5 13.2v1.4"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15L6 16.5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   refresh:'<path d="M20 11.5A8 8 0 1 0 17.6 17"/><path d="M20.5 4.5v6.2h-6.2"/>',
   check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   alert:'<path d="M12 4 2.8 19.5h18.4L12 4z"/><path d="M12 10v4.5M12 17.4v.1"/>',
@@ -357,7 +370,7 @@ function explainErr(e){
   if (e.status === 429) return "O GitHub pediu para esperar um pouco (limite de uso). Tente de novo em alguns minutos.";
   return "Erro ao falar com o GitHub ("+(e.status||e.message)+").";
 }
-var PARTES = {agenda:"a agenda", entrada:"a pasta de entrada", runs:"as rodadas", metricas:"as métricas"};
+var PARTES = {agenda:"a agenda", entrada:"a pasta de entrada", runs:"as rodadas", metricas:"as métricas", avisos:"os avisos"};
 
 async function carregarMetricas(){
   var vazio = {serie:[], videos:[], atualizado:null, meta:META_NOTA};
@@ -427,7 +440,7 @@ function processarMetricas(files){
 }
 
 async function carregarTudo(){
-  var out = { t: Date.now(), agenda: null, entrada: null, runs: null, ativas: null, metricas: null, erros: [], offline: false };
+  var out = { t: Date.now(), agenda: null, entrada: null, runs: null, ativas: null, metricas: null, avisos: null, erros: [], offline: false };
   var jobs = [
     gh("/repos/"+REPO+"/contents/dados/agenda.json", {accept:"application/vnd.github.raw"}, "Contents: read").then(function(r){ return r.json(); }),
     Promise.all(["fe","niko","trajetorias"].map(function(p){
@@ -437,10 +450,12 @@ async function carregarTudo(){
     })),
     gh("/repos/"+REPO+"/actions/workflows/postar.yml/runs?per_page=10", null, "Actions: read").then(function(r){ return r.json(); }),
     gh("/repos/"+REPO+"/actions/variables/POSTAGENS_ATIVAS", null, "Variables: read").then(function(r){ return r.json(); }),
-    carregarMetricas()
+    carregarMetricas(),
+    gh("/repos/"+REPO+"/contents/dados/avisos.json", {accept:"application/vnd.github.raw"}, "Contents: read").then(function(r){ return r.json(); })
+      .catch(function(e){ if (e.status === 404 || e instanceof SyntaxError) return []; throw e; })
   ];
   var res = await Promise.allSettled(jobs);
-  var nomes = ["agenda","entrada","runs","ativas","metricas"];
+  var nomes = ["agenda","entrada","runs","ativas","metricas","avisos"];
   res.forEach(function(r,i){
     if (r.status === "fulfilled") {
       var v = r.value;
@@ -452,6 +467,7 @@ async function carregarTudo(){
       if (i === 2) out.runs = (v && v.workflow_runs) || [];
       if (i === 3) { var s = String(v && v.value).toLowerCase(); out.ativas = s === "true" ? true : (s === "false" ? false : null); }
       if (i === 4) out.metricas = v;
+      if (i === 5) out.avisos = Array.isArray(v) ? v : [];
     } else {
       var e = r.reason;
       if (e instanceof TypeError) out.offline = true;
@@ -746,6 +762,31 @@ function kpiCanal(M, id){
   nt.appendChild(tx); card.appendChild(nt);
   return card;
 }
+/* ---------- avisos do robô ---------- */
+function avisosRecentes(d, now){
+  return (d.avisos || []).filter(function(x){ return x && x.id && Date.parse(x.quando) >= now - 3*86400000; })
+    .sort(function(x,y){ return Date.parse(y.quando) - Date.parse(x.quando); });
+}
+function secAvisos(d, now){
+  var l = avisosRecentes(d, now), box = el("div"), todos = !!S.avisosTodos, max = 4;
+  box.appendChild(el("h2",null,"Avisos"));
+  var c = el("div","card flush");
+  if (!l.length) c.appendChild(empty("check","Nenhum aviso nos últimos 3 dias."));
+  l.slice(0, todos ? 50 : max).forEach(function(x){
+    var nv = x.nivel === "erro" ? "erro" : x.nivel === "ok" ? "ok" : "aviso";
+    var row = el("div","av "+nv), ico = el("div","ico"), tx = el("div","tx"), mm = el("div","mm2");
+    ico.appendChild(ic(nv === "ok" ? "check" : nv === "erro" ? "xc" : "alert", 20));
+    add(tx, el("div","tt2",cut(x.titulo,90)), el("div","bd2",cut(x.texto,300)));
+    if (x.canal != null && x.canal !== "geral") mm.appendChild(mkCh(x.canal, true));
+    mm.appendChild(el("span",null,rel(Date.parse(x.quando), now)+" · "+fmtBRT(x.quando)));
+    tx.appendChild(mm); add(row, ico, tx); c.appendChild(row);
+  });
+  if (l.length > max) {
+    var more = el("button","btn ghost blk",todos ? "Mostrar menos" : "Mostrar todos ("+l.length+")");
+    more.onclick = function(){ S.avisosTodos = !S.avisosTodos; render(); }; c.appendChild(more);
+  }
+  box.appendChild(c); return box;
+}
 function pgInicio(d, a, now){
   var pg = el("div","page"), h = saude(d, a, now);
   var hl = el("div","card hl "+h.n), top = el("div","top"), bd = el("div","badge");
@@ -756,6 +797,7 @@ function pgInicio(d, a, now){
   var r0 = d.runs && d.runs[0];
   if (r0) st.appendChild(r0.status !== "completed" ? mkBdg("warn","Rodando","sync") : r0.conclusion === "success" ? mkBdg("ok","Rodada ok "+rel(Date.parse(r0.created_at), now),"check") : mkBdg(r0.conclusion === "cancelled" ? "" : "err","Rodada "+(r0.conclusion === "cancelled" ? "cancelada" : "com falha")+" "+rel(Date.parse(r0.created_at), now), r0.conclusion === "cancelled" ? null : "xc"));
   hl.appendChild(st); pg.appendChild(hl);
+  pg.appendChild(secAvisos(d, now));
 
   d.erros.forEach(function(e){
     var box = el("div","alert warn"), hh = el("div","h");
@@ -957,6 +999,57 @@ function pgMetricas(d, a, now){
   return pg;
 }
 
+/* ---------- notificações (Web Push) ---------- */
+var NOTIF = { json:"", erro:"", ocupado:false };
+function pushSuportado(){ return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window); }
+function b64ParaBytes(b64){
+  var pad = "=".repeat((4 - b64.length % 4) % 4), raw = atob((b64 + pad).replace(/-/g,"+").replace(/_/g,"/")), out = new Uint8Array(raw.length);
+  for (var i=0;i<raw.length;i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+async function lerInscricaoAtual(){
+  if (!pushSuportado() || Notification.permission !== "granted") return;
+  try {
+    var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    NOTIF.json = sub ? JSON.stringify(sub.toJSON(), null, 2) : "";
+  } catch(e){}
+}
+async function ativarNotificacoes(){
+  if (NOTIF.ocupado) return;
+  NOTIF.erro = "";
+  if (!pushSuportado()) { NOTIF.erro = "Este navegador não aceita notificações. No iPhone: adicione o app à Tela de Início (iOS 16.4 ou mais novo) e abra por lá."; render(); return; }
+  if (!VAPID_PUBLICA || VAPID_PUBLICA === "BN4rWq4xRJlGQZT1iDDfeHLl9HsGYp5syEMNLv4zFjk5sMldZQ82KXi9FdYqlJjomI4Uxl7TAlqj3M14-62C69Y") { NOTIF.erro = "A chave pública das notificações ainda não foi colocada no app (VAPID_PUBLICA)."; render(); return; }
+  NOTIF.ocupado = true; render();
+  try {
+    var perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error("Permissão negada. Libere as notificações nos ajustes do aparelho e tente de novo.");
+    var reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64ParaBytes(VAPID_PUBLICA) });
+    NOTIF.json = JSON.stringify(sub.toJSON(), null, 2);
+    toast("Notificações ativadas neste aparelho","ok");
+  } catch(e){ NOTIF.erro = e && e.message ? e.message : "Não consegui ativar as notificações."; }
+  NOTIF.ocupado = false; render();
+}
+async function copiarCodigo(ta){
+  try { await navigator.clipboard.writeText(NOTIF.json); toast("Código copiado","ok"); return; } catch(e){}
+  try { ta.focus(); ta.select(); document.execCommand("copy"); toast("Código copiado","ok"); } catch(e2){ toast("Não consegui copiar: selecione o texto e copie à mão.","warn"); }
+}
+function cardNotificacoes(){
+  var c = el("div","card"), perm = pushSuportado() ? Notification.permission : "indisponivel";
+  var top = el("div","row"), g = el("div","grow"); top.style.cssText = "padding:0;border:0";
+  add(g, el("div","lbl","Notificações"), el("div","big", perm === "granted" && NOTIF.json ? "Ativas" : "Desligadas"));
+  var bd = el("span","bdg "+(perm === "granted" && NOTIF.json ? "ok" : "warn")); bd.appendChild(ic("bell",16)); add(top, g, bd); c.appendChild(top);
+  var p = el("p","mut sm","O robô avisa no celular quando um post falha, quando um vídeo passa de 90 s para o Instagram, quando algo fica parado na entrada e no resumo do fim do dia."); p.style.margin = "10px 0 12px"; c.appendChild(p);
+  var ios = el("p","mut sm","No iPhone: toque em Compartilhar > Adicionar à Tela de Início, abra o app por lá (iOS 16.4 ou mais novo) e só então ative."); ios.style.margin = "0 0 12px"; c.appendChild(ios);
+  if (NOTIF.erro) { var er = el("div","alert warn"); er.appendChild(el("p",null,NOTIF.erro)); c.appendChild(er); c.lastChild.style.marginBottom = "12px"; }
+  var b = el("button","btn pri blk", NOTIF.ocupado ? "Ativando…" : NOTIF.json ? "Ativar de novo" : "Ativar notificações"); b.disabled = NOTIF.ocupado; b.onclick = ativarNotificacoes; c.appendChild(b);
+  if (NOTIF.json) {
+    var q = el("p","mut sm","Para o robô mandar os avisos para este aparelho, copie o código abaixo e cole no secret PUSH_INSCRICOES do robô (use um terminal ou prompt seguro; não publique em lugar nenhum). Um aparelho por item da lista."); q.style.margin = "14px 0 0"; c.appendChild(q);
+    var ta = el("textarea","cod"); ta.readOnly = true; ta.value = NOTIF.json; ta.setAttribute("aria-label","Código da inscrição de notificações"); c.appendChild(ta);
+    var cp = el("button","btn blk","Copiar código"); cp.style.marginTop = "10px"; cp.onclick = function(){ copiarCodigo(ta); }; c.appendChild(cp);
+  }
+  return c;
+}
 function pgRobo(d, a, now){
   var pg = el("div","page"), c = el("div","card");
   var on = d.ativas;
@@ -985,12 +1078,15 @@ function pgRobo(d, a, now){
   });
   pg.appendChild(l);
 
+  pg.appendChild(el("h2",null,"Notificações"));
+  pg.appendChild(cardNotificacoes());
+
   pg.appendChild(el("h2",null,"Configurações"));
   var cf = el("div","card flush"), tk = lsGet(K_TOKEN);
   var r1 = el("div","row"), g1 = el("div","grow"); add(g1, el("div","t","Chave do GitHub"), el("div","mut sm", DEMO ? "demonstração (sem chave)" : tk ? "••••"+tk.slice(-4) : "nenhuma"));
   var tb = el("button","btn","Trocar"); tb.setAttribute("aria-label","Trocar chave"); tb.onclick = trocarChave; add(r1, ic("key",22), g1, tb); cf.appendChild(r1);
   var r2 = el("div","row"), g2 = el("div","grow"); add(g2, el("div","t","Repositório"), el("div","mut sm",REPO)); add(r2, ic("chart",22), g2); cf.appendChild(r2);
-  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v10")); add(r3, ic("refresh",22), g3);
+  var r3 = el("div","row"), g3 = el("div","grow"); add(g3, el("div","t","Versão do app"), el("div","mut sm",VERSAO_APP+" · cache robo-v11")); add(r3, ic("refresh",22), g3);
   var rb = el("button","btn","Recarregar"); rb.onclick = function(){ location.reload(); }; r3.appendChild(rb); cf.appendChild(r3);
   var r4 = el("div","row"), g4 = el("div","grow"); r4.style.alignItems = "flex-start";
   g4.appendChild(el("div","t","Permissões da chave"));
@@ -1154,6 +1250,11 @@ function dadosDemo(){
   var iso = function(o){ return new Date(now + o).toISOString(); };
   var ok = function(url, o, com){ return {ok:true, url:url, quando:iso(o), comentario:{ok:!!com}}; };
   return { t: now, offline:false, ativas:true, erros:[], metricas:demoMetricas(now),
+    avisos:[
+      {id:"demo1", quando:iso(-20*M), canal:"", titulo:"Vídeo longo demais para o Instagram", texto:"Kombi: a história da perua: Vídeo com 120 s: o Instagram aceita até 90 s. Mande uma versão de até 90 s só para o Instagram.", nivel:"aviso"},
+      {id:"demo2", quando:iso(-3*H), canal:"fe-comparada", titulo:"Falhou: O que cada religião diz sobre o perdão", texto:"YouTube: quotaExceeded", nivel:"erro"},
+      {id:"demo3", quando:iso(-26*H), canal:"geral", titulo:"Resumo do dia", texto:"2 de 3 posts saíram.", nivel:"aviso"}
+    ],
     agenda:[
       {id:"d1", marca:"", status:"agendado", quando:iso(-47*M), textos:{titulo:"Fusca 1300: por que ninguém esquece"}},
       {id:"d2", marca:"fe-comparada", status:"agendado", quando:iso(13*H+20*M), textos:{titulo:"Quem é Oxalá? O pai dos orixás"}},
@@ -1201,9 +1302,9 @@ async function atualizar(manual){
       aviso = ["Sem internet. Mostrando os últimos dados guardados.","warn"];
     } else {
       S.offline = false;
-      if (antigo) ["agenda","entrada","runs","metricas"].forEach(function(k){ if (d[k] == null && antigo[k] != null) d[k] = antigo[k]; });
+      if (antigo) ["agenda","entrada","runs","metricas","avisos"].forEach(function(k){ if (d[k] == null && antigo[k] != null) d[k] = antigo[k]; });
       S.dados = d;
-      lsSet(K_CACHE, JSON.stringify({t:d.t, agenda:d.agenda, entrada:d.entrada, runs:d.runs, ativas:d.ativas, metricas:d.metricas}));
+      lsSet(K_CACHE, JSON.stringify({t:d.t, agenda:d.agenda, entrada:d.entrada, runs:d.runs, ativas:d.ativas, metricas:d.metricas, avisos:d.avisos}));
       aviso = d.erros.length ? ["Atualizei, mas faltou ler "+PARTES[d.erros[0].parte]+".","warn"] : ["Atualizado","ok"];
     }
   } catch(e){
@@ -1226,6 +1327,7 @@ try {
 } catch(e){}
 
 montarCasca();
+lerInscricaoAtual().then(function(){ if (NOTIF.json && S.dados) render(); });
 (function(){ var c = DEMO ? null : lerCache(); if (c) S.dados = Object.assign({erros:[]}, c, {erros:[]}); })();
 render(true);
 atualizar(false);
