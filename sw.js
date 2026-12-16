@@ -1,5 +1,5 @@
 // Cache só do "app shell". Chamadas da API do GitHub (outra origem) nunca passam por aqui.
-const VERSAO = 'robo-v12';
+const VERSAO = 'robo-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,23 +17,3 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Notificações push do robô: o payload é JSON {title, body, tag, url}. Textos curtos, sem dados sensíveis.
-self.addEventListener('push', e => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  const titulo = String(d.title || 'Robô dos Canais').slice(0, 80);
-  e.waitUntil(self.registration.showNotification(titulo, {
-    body: String(d.body || '').slice(0, 200),
-    icon: './icon-192.png', badge: './icon-192.png',
-    tag: d.tag || 'robo', renotify: true,
-    data: { url: d.url || './#inicio' },
-  }));
-});
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const alvo = new URL((e.notification.data && e.notification.data.url) || './#inicio', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(lista => {
-    for (const c of lista) if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(alvo).catch(() => {}); return c.focus(); }
-    return self.clients.openWindow(alvo);
-  }));
-});
